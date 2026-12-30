@@ -5265,6 +5265,134 @@ select:focus-visible {
   gap: 3px;
 }
 
+/* ---------- Sync Common Subject Modal ---------- */
+.sync-step-group {
+  margin-bottom: 14px;
+}
+
+.sync-lbl {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.sync-dir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sync-dir-btn {
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sync-dir-btn strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 3px;
+}
+
+.sync-dir-btn small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.sync-dir-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.sync-dir-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.sync-dir-btn.active strong {
+  color: var(--primary);
+}
+
+.sync-warn {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  font-size: 12px;
+  color: var(--warning);
+}
+
+.sync-warn.is-err {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.sync-preview-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface-subtle);
+}
+
+.sync-preview-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.sync-check-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sync-safe-note {
+  margin-top: 9px;
+  font-size: 11.5px;
+  color: var(--primary);
+}
+
+.sync-empty-box {
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  text-align: center;
+}
+
+.sync-empty-box p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 560px) {
+  .sync-dir-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Print Styles (A4 Portrait Default; A4 Landscape ONLY for PMR & CCE Report Card) ---------- */
 @page {
   size: A4 portrait;

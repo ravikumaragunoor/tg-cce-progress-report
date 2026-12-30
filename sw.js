@@ -5,12 +5,12 @@
      - Cache-first for static images, icons & Excel templates
      - Full offline fallback to cached shell
    ========================================================================== */
-const CACHE_NAME = 'tg-cce-pwa-v1';
+const CACHE_NAME = 'tg-cce-pwa-v2';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=20261230_pwa',
+  './styles.css?v=20261230_sync',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -25,6 +25,7 @@ const PRECACHE_ASSETS = [
   './js/official-card.js?v=20261230_2',
   './js/student-dashboard.js?v=20261230_2',
   './js/subject-teacher.js',
+  './js/sync-subject.js',
   './js/quick-entry.js',
   './js/pwa.js',
   './templates/TG_CCE_Template_Class_VI_VII_6_Subjects.xlsx',

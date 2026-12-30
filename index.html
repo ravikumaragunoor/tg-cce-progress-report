@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="TG CCE Report" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=20261230_pwa" />
+  <link rel="stylesheet" href="styles.css?v=20261230_sync" />
 </head>
 <body>
   <!-- Sticky Header -->
@@ -122,6 +122,7 @@
         <button type="button" class="btn btn-accent btn-sm" id="btnDrawerQuickEntry">Quick Entry Wizard</button>
         <button type="button" class="btn btn-sm" id="btnDrawerSettings">School Settings</button>
         <button type="button" class="btn btn-sm ct-only" id="btnDrawerImport">Import Excel (.xlsx)</button>
+        <button type="button" class="btn btn-sm" id="btnOpenSyncFromDrawer">⇄ Sync Common Subject</button>
         <button type="button" class="btn btn-primary btn-sm ct-only" id="btnDrawerExport">Export Excel (.xlsx)</button>
         <div id="drawerInstallRow" style="display:none;">
           <button type="button" class="btn btn-sm btn-install-app" id="btnDrawerInstallApp" style="width:100%;">📲 Install App on Mobile</button>
@@ -431,6 +432,7 @@
           </div>
           <div class="toolbar-group">
             <input id="faSearch" class="btn btn-sm" style="text-align:left; min-width:180px; cursor:text;" type="text" placeholder="Filter by roll or name..." />
+            <button type="button" class="btn btn-sm btn-outline-teal" id="btnOpenSyncFromFa" title="Copy one common subject between Class Teacher and Subject Teacher">⇄ Sync Subject</button>
           </div>
         </div>
         <div class="card-body">
@@ -456,6 +458,7 @@
           </div>
           <div class="toolbar-group">
             <input id="saSearch" class="btn btn-sm" style="text-align:left; min-width:180px; cursor:text;" type="text" placeholder="Filter by roll or name..." />
+            <button type="button" class="btn btn-sm btn-outline-teal" id="btnOpenSyncFromSa" title="Copy one common subject between Class Teacher and Subject Teacher">⇄ Sync Subject</button>
           </div>
         </div>
         <div class="card-body">
@@ -723,6 +726,7 @@
         <span id="stSchemePill" class="badge badge-info">20M FA / 80M SA</span>
       </div>
       <div class="toolbar-group">
+        <button class="btn btn-sm btn-outline-teal" id="btnOpenSyncFromSt" type="button" title="Copy marks between Subject Teacher and Class Teacher">⇄ Sync w/ Class Teacher</button>
         <button class="btn btn-sm" id="btnStImportExcel" type="button">Upload Subject Excel</button>
         <button class="btn btn-sm" id="btnStTemplateExcel" type="button">Blank Template (.xlsx)</button>
         <button class="btn btn-sm" id="btnStExportExcel" type="button">Export 8-Sheet Excel</button>
@@ -1053,6 +1057,24 @@
     </div>
   </footer>
 
+  <!-- Sync Common Subject Modal (Class Teacher <-> Subject Teacher) -->
+  <div class="modal-backdrop" id="syncSubjectModal">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <h3>⇄ Sync Common Subject</h3>
+          <p class="modal-sub">Enter marks once — safely copy one shared subject between Class Teacher and Subject Teacher.</p>
+        </div>
+        <button class="btn btn-sm" id="btnCloseSyncSubj" type="button">Close</button>
+      </div>
+      <div class="modal-body" id="syncSubjModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelSyncSubj" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnConfirmSyncSubj" type="button" disabled>Sync Now</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Install App Guide Modal (iPhone / Android / Desktop Fallback) -->
   <div class="modal-backdrop" id="iosInstallModal">
     <div class="modal" style="max-width:460px;">
@@ -1103,6 +1125,7 @@
   <script src="js/official-card.js?v=20261230_2"></script>
   <script src="js/student-dashboard.js?v=20261230_2"></script>
   <script src="js/subject-teacher.js"></script>
+  <script src="js/sync-subject.js"></script>
   <script src="js/quick-entry.js"></script>
   <script src="js/pwa.js"></script>
 </body>
