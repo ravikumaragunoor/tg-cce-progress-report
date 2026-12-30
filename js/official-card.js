@@ -127,7 +127,10 @@
       return subj.name;
     };
 
-    const renderTriple = (marks, grade, gp) => {
+    const renderTriple = (marks, grade, gp, isAbsent) => {
+      if (isAbsent) {
+        return `<td class="gc-c gc-absent">A</td><td class="gc-c">E</td><td class="gc-c">3</td>`;
+      }
       if (marks === null || marks === undefined || !Number.isFinite(Number(marks))) {
         return `<td class="gc-num">-</td><td class="gc-c">-</td><td class="gc-c">-</td>`;
       }
@@ -150,12 +153,12 @@
         <tr>
           <td class="gc-c">${i + 1}</td>
           <td class="gc-subj">${esc(subjectDisplayName(s))}</td>
-          ${renderTriple(fa1.total, fa1.grade, gpOf(fa1.grade))}
-          ${renderTriple(fa2.total, fa2.grade, gpOf(fa2.grade))}
-          ${renderTriple(sa1.total, sa1.totalGrade, gpOf(sa1.totalGrade))}
-          ${renderTriple(fa3.total, fa3.grade, gpOf(fa3.grade))}
-          ${renderTriple(fa4.total, fa4.grade, gpOf(fa4.grade))}
-          ${renderTriple(ann.total, ann.totalGrade, ann.gp)}
+          ${renderTriple(fa1.total, fa1.grade, gpOf(fa1.grade), fa1.isAbsent)}
+          ${renderTriple(fa2.total, fa2.grade, gpOf(fa2.grade), fa2.isAbsent)}
+          ${renderTriple(sa1.total, sa1.totalGrade, gpOf(sa1.totalGrade), sa1.saAbsent)}
+          ${renderTriple(fa3.total, fa3.grade, gpOf(fa3.grade), fa3.isAbsent)}
+          ${renderTriple(fa4.total, fa4.grade, gpOf(fa4.grade), fa4.isAbsent)}
+          ${renderTriple(ann.total, ann.totalGrade, ann.gp, ann.saAbsent)}
         </tr>
       `;
     }).join('');

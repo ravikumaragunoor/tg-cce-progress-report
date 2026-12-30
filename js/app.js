@@ -2562,23 +2562,26 @@
           const ti = Number(inp.dataset.mfTool);
           const subj = SUBJECTS.find((x) => x.id === sid);
           if (!subj) return;
-          const val = toNumOrNull(inp.value);
-          stu[fk][sid][ti] = val;
-          inp.classList.toggle('invalid', val !== null && (val < 0 || val > subj.faToolMax));
+          const rawVal = window.CCE.parseMarkOrAbsent(inp.value);
+          stu[fk][sid][ti] = rawVal;
+          const numVal = toNumOrNull(rawVal);
+          inp.classList.toggle('invalid', numVal !== null && (numVal < 0 || numVal > subj.faToolMax));
         } else if (inp.dataset.mfSa) {
           const sk = inp.dataset.mfSa;
           const sid = inp.dataset.mfSubj;
           const subj = SUBJECTS.find((x) => x.id === sid);
           if (!subj) return;
-          const val = toNumOrNull(inp.value);
-          stu[sk][sid] = val;
-          inp.classList.toggle('invalid', val !== null && (val < 0 || val > subj.saMax));
+          const rawVal = window.CCE.parseMarkOrAbsent(inp.value);
+          stu[sk][sid] = rawVal;
+          const numVal = toNumOrNull(rawVal);
+          inp.classList.toggle('invalid', numVal !== null && (numVal < 0 || numVal > subj.saMax));
         } else if (inp.dataset.mfCo) {
           const sk = inp.dataset.mfCo;
           const cid = inp.dataset.mfCc;
-          const val = toNumOrNull(inp.value);
-          stu.co[sk][cid] = val;
-          inp.classList.toggle('invalid', val !== null && (val < 0 || val > 50));
+          const rawVal = window.CCE.parseMarkOrAbsent(inp.value);
+          stu.co[sk][cid] = rawVal;
+          const numVal = toNumOrNull(rawVal);
+          inp.classList.toggle('invalid', numVal !== null && (numVal < 0 || numVal > 50));
         } else if (inp.dataset.mfAtt) {
           const mk = inp.dataset.mfAtt;
           const wd = toNumOrNull(state.workingDays[mk]) || 0;
@@ -2637,8 +2640,9 @@
       const ti = Number(inp.dataset.tool);
       const subj = SUBJECTS.find((x) => x.id === subjId);
       if (!subj) return;
-      const val = toNumOrNull(inp.value);
-      stu[fk][subjId][ti] = val;
+      const rawVal = window.CCE.parseMarkOrAbsent(inp.value);
+      const val = toNumOrNull(rawVal);
+      stu[fk][subjId][ti] = rawVal;
       inp.classList.toggle('invalid', val !== null && (val < 0 || val > subj.faToolMax));
 
       const rep = computeStudentReport(stu, state.workingDays, state.school.className);
@@ -2679,8 +2683,9 @@
         const subjId = inp.dataset.subj;
         const subj = SUBJECTS.find((x) => x.id === subjId);
         if (!subj) return;
-        const val = toNumOrNull(inp.value);
-        stu[sk][subjId] = val;
+        const rawVal = window.CCE.parseMarkOrAbsent(inp.value);
+        const val = toNumOrNull(rawVal);
+        stu[sk][subjId] = rawVal;
         inp.classList.toggle('invalid', val !== null && (val < 0 || val > subj.saMax));
 
         const saSum = SUBJECTS.reduce((acc, sx) => acc + (toNumOrNull(stu[sk][sx.id]) || 0), 0);
@@ -2690,8 +2695,9 @@
       } else if (inp.dataset.co) {
         const sk = inp.dataset.co;
         const ccId = inp.dataset.cc;
-        const val = toNumOrNull(inp.value);
-        stu.co[sk][ccId] = val;
+        const rawVal = window.CCE.parseMarkOrAbsent(inp.value);
+        const val = toNumOrNull(rawVal);
+        stu.co[sk][ccId] = rawVal;
         inp.classList.toggle('invalid', val !== null && (val < 0 || val > 50));
 
         const coSum = CO_CURRICULAR.reduce((acc, cc) => acc + (toNumOrNull(stu.co[sk][cc.id]) || 0), 0);

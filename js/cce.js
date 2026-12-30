@@ -121,6 +121,22 @@
     return typeof v === 'number' && !Number.isNaN(v) && Number.isFinite(v);
   }
 
+  function isAbsentVal(v) {
+    if (typeof v !== 'string') return false;
+    const s = v.trim().toUpperCase();
+    return s === 'A' || s === 'AB';
+  }
+
+  function parseMarkOrAbsent(v) {
+    if (isAbsentVal(v)) return 'A';
+    return toNumOrNull(v);
+  }
+
+  function fmtMarkOrAb(v, decimals) {
+    if (isAbsentVal(v)) return 'A';
+    return fmtMark(v, decimals);
+  }
+
   function toNumOrNull(v) {
     if (v === null || v === undefined || v === '') return null;
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -192,11 +208,13 @@
       FA_KEYS.forEach((fk) => {
         const raw = student[fk] && Array.isArray(student[fk][subj.id]) ? student[fk][subj.id] : [null, null, null, null];
         const tools = [0, 1, 2, 3].map((idx) => toNumOrNull(raw[idx]));
-        const hasAny = tools.some((x) => x !== null);
+        const toolsAbsent = [0, 1, 2, 3].map((idx) => isAbsentVal(raw[idx]));
+        const allAbsent = toolsAbsent.every(Boolean);
+        const hasAny = tools.some((x) => x !== null) || toolsAbsent.some(Boolean);
         const rawSum = tools.reduce((acc, x) => acc + (x !== null ? x : 0), 0);
         const total = hasAny ? roundHalfUp(rawSum) : null;
-        const grade = hasAny ? getFaGrade(total, subj.scale, subj.isSecondLang) : '';
-        fa[fk] = { tools, hasAny, rawSum, total, grade };
+        const grade = allAbsent ? 'E' : (hasAny ? getFaGrade(total, subj.scale, subj.isSecondLang) : '');
+        fa[fk] = { tools, toolsAbsent, isAbsent: allAbsent, hasAny, rawSum, total, grade };
       });
 
       // SA I term
@@ -206,14 +224,16 @@
         : null;
       const fa12Grade = fa12HasAny ? getFaGrade(fa12Avg, subj.scale, subj.isSecondLang) : '';
 
-      const sa1Mark = student.sa1 ? toNumOrNull(student.sa1[subj.id]) : null;
+      const sa1Raw = student.sa1 ? student.sa1[subj.id] : null;
+      const sa1Absent = isAbsentVal(sa1Raw);
+      const sa1Mark = sa1Absent ? 0 : (student.sa1 ? toNumOrNull(sa1Raw) : null);
       const sa1Pct = sa1Mark !== null ? (sa1Mark * 100) / subj.saMax : null;
-      const sa1Grade = sa1Pct !== null ? getPctGrade(sa1Pct, subj.isSecondLang) : '';
+      const sa1Grade = sa1Absent ? 'E' : (sa1Pct !== null ? getPctGrade(sa1Pct, subj.isSecondLang) : '');
 
-      const sa1CombinedHasAny = fa12Avg !== null || sa1Mark !== null;
+      const sa1CombinedHasAny = fa12Avg !== null || sa1Mark !== null || sa1Absent;
       const sa1Total = sa1CombinedHasAny ? (fa12Avg || 0) + (sa1Mark || 0) : null;
       const sa1TotalPct = sa1Total !== null ? sa1Total * subj.scale : null;
-      const sa1TotalGrade = sa1TotalPct !== null ? getPctGrade(sa1TotalPct, subj.isSecondLang) : '';
+      const sa1TotalGrade = sa1Absent ? 'E' : (sa1TotalPct !== null ? getPctGrade(sa1TotalPct, subj.isSecondLang) : '');
 
       // SA II & Annual Result
       const fa1234HasAny = fa.fa1.hasAny || fa.fa2.hasAny || fa.fa3.hasAny || fa.fa4.hasAny;
@@ -222,14 +242,16 @@
         : null;
       const fa4Grade = fa1234HasAny ? getFaGrade(fa4Avg, subj.scale, subj.isSecondLang) : '';
 
-      const sa2Mark = student.sa2 ? toNumOrNull(student.sa2[subj.id]) : null;
+      const sa2Raw = student.sa2 ? student.sa2[subj.id] : null;
+      const sa2Absent = isAbsentVal(sa2Raw);
+      const sa2Mark = sa2Absent ? 0 : (student.sa2 ? toNumOrNull(sa2Raw) : null);
       const sa2Pct = sa2Mark !== null ? (sa2Mark * 100) / subj.saMax : null;
-      const sa2Grade = sa2Pct !== null ? getPctGrade(sa2Pct, subj.isSecondLang) : '';
+      const sa2Grade = sa2Absent ? 'E' : (sa2Pct !== null ? getPctGrade(sa2Pct, subj.isSecondLang) : '');
 
-      const annualHasAny = fa4Avg !== null || sa2Mark !== null;
+      const annualHasAny = fa4Avg !== null || sa2Mark !== null || sa2Absent;
       const annualTotal = annualHasAny ? (fa4Avg || 0) + (sa2Mark || 0) : null;
       const annualPct = annualTotal !== null ? annualTotal * subj.scale : null;
-      const annualGrade = annualPct !== null ? getPctGrade(annualPct, subj.isSecondLang) : '';
+      const annualGrade = sa2Absent ? 'E' : (annualPct !== null ? getPctGrade(annualPct, subj.isSecondLang) : '');
       const annualGp = annualGrade ? getGradePoint(annualGrade) : null;
 
       return {
@@ -239,6 +261,7 @@
           faAvg: fa12Avg,
           faGrade: fa12Grade,
           saMark: sa1Mark,
+          saAbsent: sa1Absent,
           saPct: sa1Pct,
           saGrade: sa1Grade,
           total: sa1Total,
@@ -249,6 +272,7 @@
           faAvg: fa4Avg,
           faGrade: fa4Grade,
           saMark: sa2Mark,
+          saAbsent: sa2Absent,
           saPct: sa2Pct,
           saGrade: sa2Grade,
           total: annualTotal,
@@ -516,7 +540,8 @@
             return;
           }
           for (let i = 0; i < 4; i++) {
-            if (toNumOrNull(stu[fk][subj.id][i]) === null) {
+            const rv = stu[fk][subj.id][i];
+            if (!isAbsentVal(rv) && toNumOrNull(rv) === null) {
               stu[fk][subj.id][i] = 0;
               filled++;
             }
@@ -527,7 +552,8 @@
       SA_KEYS.forEach((sk) => {
         stu[sk] = stu[sk] || {};
         SUBJECTS.forEach((subj) => {
-          if (toNumOrNull(stu[sk][subj.id]) === null) {
+          const rv = stu[sk][subj.id];
+          if (!isAbsentVal(rv) && toNumOrNull(rv) === null) {
             stu[sk][subj.id] = 0;
             filled++;
           }
@@ -536,7 +562,8 @@
         stu.co = stu.co || {};
         stu.co[sk] = stu.co[sk] || {};
         CO_CURRICULAR.forEach((cc) => {
-          if (toNumOrNull(stu.co[sk][cc.id]) === null) {
+          const rv = stu.co[sk][cc.id];
+          if (!isAbsentVal(rv) && toNumOrNull(rv) === null) {
             stu.co[sk][cc.id] = 0;
             filled++;
           }
@@ -734,7 +761,8 @@
   }
 
   function buildMarkSelectOptions(max, step, currentVal, allowBlank) {
-    const cur = toNumOrNull(currentVal);
+    const isAb = isAbsentVal(currentVal);
+    const cur = isAb ? null : toNumOrNull(currentVal);
     const vals = [];
     const safeMax = Math.max(0, Number(max) || 0);
     const count = Math.round(safeMax / step);
@@ -746,10 +774,11 @@
       vals.sort((a, b) => a - b);
     }
     const opts = allowBlank
-      ? [`<option value="" ${cur === null ? 'selected' : ''}>—</option>`]
+      ? [`<option value="" ${!isAb && cur === null ? 'selected' : ''}>—</option>`]
       : [];
+    opts.push(`<option value="A" ${isAb ? 'selected' : ''}>A (Absent)</option>`);
     vals.forEach((v) => {
-      const sel = cur !== null && Math.abs(v - cur) < 0.001 ? 'selected' : '';
+      const sel = !isAb && cur !== null && Math.abs(v - cur) < 0.001 ? 'selected' : '';
       opts.push(`<option value="${v}" ${sel}>${v}</option>`);
     });
     return opts.join('');
@@ -775,6 +804,9 @@
     GRADE_ORDER,
     GRADE_TO_GP,
     isNum,
+    isAbsentVal,
+    parseMarkOrAbsent,
+    fmtMarkOrAb,
     toNumOrNull,
     roundHalfUp,
     getFaGrade,

@@ -5,12 +5,12 @@
      - Cache-first for static images, icons & Excel templates
      - Full offline fallback to cached shell
    ========================================================================== */
-const CACHE_NAME = 'tg-cce-pwa-v3';
+const CACHE_NAME = 'tg-cce-pwa-v5';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=20261230_sync',
+  './styles.css?v=20261230_ab',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -18,15 +18,15 @@ const PRECACHE_ASSETS = [
   './assets/ravi-kumar-photo.jpg',
   './js/vendor/xlsx.full.min.js',
   './js/xlsx-styled.js',
-  './js/cce.js',
-  './js/validator.js',
+  './js/cce.js?v=20261230_ab',
+  './js/validator.js?v=20261230_ab',
   './js/excel-io.js',
-  './js/app.js',
-  './js/official-card.js?v=20261230_2',
+  './js/app.js?v=20261230_ab',
+  './js/official-card.js?v=20261230_ab',
   './js/student-dashboard.js?v=20261230_2',
   './js/subject-teacher.js',
-  './js/sync-subject.js',
-  './js/quick-entry.js',
+  './js/sync-subject.js?v=20261230_ab',
+  './js/quick-entry.js?v=20261230_ab',
   './js/pwa.js',
   './templates/TG_CCE_Template_Class_VI_VII_6_Subjects.xlsx',
   './templates/TG_CCE_Template_Class_VIII_X_7_Subjects.xlsx'

@@ -5393,6 +5393,13 @@ select:focus-visible {
   }
 }
 
+/* ---------- Absent (A) Mark Styling ---------- */
+.absent-mark,
+.gc-absent {
+  color: #b42318 !important;
+  font-weight: 800 !important;
+}
+
 /* ---------- Print Styles (A4 Portrait Default; A4 Landscape ONLY for PMR & CCE Report Card) ---------- */
 @page {
   size: A4 portrait;

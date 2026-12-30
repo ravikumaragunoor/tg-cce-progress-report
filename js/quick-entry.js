@@ -84,18 +84,18 @@
         const obj = {};
         subjList.forEach((s) => {
           const arr = stu[qeExam] && Array.isArray(stu[qeExam][s.id]) ? stu[qeExam][s.id] : [0, 0, 0, 0];
-          obj[s.id] = [0, 1, 2, 3].map((i) => toNumOrNull(arr[i]) ?? 0);
+          obj[s.id] = [0, 1, 2, 3].map((i) => global.CCE.parseMarkOrAbsent(arr[i]) ?? 0);
         });
         qeDraft = { type: 'ct_fa', exam: qeExam, data: obj };
       } else if (qeExam === 'sa1' || qeExam === 'sa2') {
         const obj = {};
-        subjList.forEach((s) => { obj[s.id] = toNumOrNull(stu[qeExam] ? stu[qeExam][s.id] : null) ?? 0; });
+        subjList.forEach((s) => { obj[s.id] = global.CCE.parseMarkOrAbsent(stu[qeExam] ? stu[qeExam][s.id] : null) ?? 0; });
         qeDraft = { type: 'ct_sa', exam: qeExam, data: obj };
       } else if (qeExam === 'co') {
         const sa1 = {}, sa2 = {};
         CO_CURRICULAR.forEach((cc) => {
-          sa1[cc.id] = toNumOrNull(stu.co && stu.co.sa1 ? stu.co.sa1[cc.id] : null) ?? 0;
-          sa2[cc.id] = toNumOrNull(stu.co && stu.co.sa2 ? stu.co.sa2[cc.id] : null) ?? 0;
+          sa1[cc.id] = global.CCE.parseMarkOrAbsent(stu.co && stu.co.sa1 ? stu.co.sa1[cc.id] : null) ?? 0;
+          sa2[cc.id] = global.CCE.parseMarkOrAbsent(stu.co && stu.co.sa2 ? stu.co.sa2[cc.id] : null) ?? 0;
         });
         qeDraft = { type: 'ct_co', data: { sa1, sa2 } };
       } else if (qeExam === 'att') {
@@ -634,32 +634,37 @@
       if (el.dataset.qeCtfa) {
         const sid = el.dataset.qeCtfa;
         const ti = Number(el.dataset.qeTool);
-        qeDraft.data[sid][ti] = toNumOrNull(el.value) ?? 0;
+        const parsed = global.CCE.parseMarkOrAbsent(el.value);
+        qeDraft.data[sid][ti] = parsed === null ? 0 : parsed;
         const subj = getSubjectsForClass(ctState.school.className).find((s) => s.id === sid);
-        const sum = roundHalfUp(qeDraft.data[sid].reduce((a, b) => a + (Number(b) || 0), 0));
-        const gr = getFaGrade(sum, subj.scale, subj.isSecondLang);
+        const sum = roundHalfUp(qeDraft.data[sid].reduce((a, b) => a + (toNumOrNull(b) || 0), 0));
+        const allAb = qeDraft.data[sid].every((x) => global.CCE.isAbsentVal(x));
+        const gr = allAb ? 'E' : getFaGrade(sum, subj.scale, subj.isSecondLang);
         const tEl = document.getElementById(`qe_tot_${sid}`);
-        if (tEl) tEl.innerHTML = `${fmtMark(sum)}/${subj.faMax} · ${gradeSpan(gr)}`;
+        if (tEl) tEl.innerHTML = allAb ? `<strong class="absent-mark">A</strong> · ${gradeSpan('E')}` : `${fmtMark(sum)}/${subj.faMax} · ${gradeSpan(gr)}`;
         markDirty();
       } else if (el.dataset.qeCtsa) {
         const sid = el.dataset.qeCtsa;
-        const val = toNumOrNull(el.value) ?? 0;
-        qeDraft.data[sid] = val;
+        const parsed = global.CCE.parseMarkOrAbsent(el.value);
+        const isAb = global.CCE.isAbsentVal(parsed);
+        const val = isAb ? 0 : (parsed ?? 0);
+        qeDraft.data[sid] = isAb ? 'A' : val;
         const subj = getSubjectsForClass(ctState.school.className).find((s) => s.id === sid);
         const faSum = (fk) => (stu[fk] && Array.isArray(stu[fk][sid]) ? stu[fk][sid].reduce((a, b) => a + (toNumOrNull(b) || 0), 0) : 0);
         const faAvg = qeDraft.exam === 'sa1'
           ? roundHalfUp((faSum('fa1') + faSum('fa2')) / 2)
           : roundHalfUp((faSum('fa1') + faSum('fa2') + faSum('fa3') + faSum('fa4')) / 4);
         const tot = faAvg + val;
-        const gr = getPctGrade((tot * 100) / subj.totalMax, subj.isSecondLang);
+        const gr = isAb ? 'E' : getPctGrade((tot * 100) / subj.totalMax, subj.isSecondLang);
         const tEl = document.getElementById(`qe_satot_${sid}`);
-        if (tEl) tEl.innerHTML = `${fmtMark(tot)}/${subj.totalMax} ${gradeSpan(gr)}`;
+        if (tEl) tEl.innerHTML = isAb ? `<strong class="absent-mark">A</strong> (${fmtMark(tot)}/${subj.totalMax}) ${gradeSpan('E')}` : `${fmtMark(tot)}/${subj.totalMax} ${gradeSpan(gr)}`;
         markDirty();
       } else if (el.dataset.qeCo) {
         const sk = el.dataset.qeCo;
         const ccId = el.dataset.qeCc;
-        qeDraft.data[sk][ccId] = toNumOrNull(el.value) ?? 0;
-        const tot = qeDraft.data.sa1[ccId] + qeDraft.data.sa2[ccId];
+        const parsed = global.CCE.parseMarkOrAbsent(el.value);
+        qeDraft.data[sk][ccId] = parsed === null ? 0 : parsed;
+        const tot = (toNumOrNull(qeDraft.data.sa1[ccId]) || 0) + (toNumOrNull(qeDraft.data.sa2[ccId]) || 0);
         const gr = getPctGrade((tot * 100) / 100);
         const tEl = document.getElementById(`qe_cotot_${ccId}`);
         if (tEl) tEl.innerHTML = `${fmtMark(tot)}/100 · ${gradeSpan(gr)}`;

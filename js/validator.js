@@ -139,6 +139,7 @@
           const arr = s[fk] && Array.isArray(s[fk][subj.id]) ? s[fk][subj.id] : [null, null, null, null];
           let blankCount = 0;
           arr.forEach((rawVal, idx) => {
+            if (global.CCE.isAbsentVal(rawVal)) return;
             const val = toNumOrNull(rawVal);
             if (val === null) {
               blankCount++;
@@ -196,7 +197,9 @@
       // SA marks validation
       SA_KEYS.forEach((sk) => {
         SUBJECTS.forEach((subj) => {
-          const val = s[sk] ? toNumOrNull(s[sk][subj.id]) : null;
+          const rawSa = s[sk] ? s[sk][subj.id] : null;
+          if (global.CCE.isAbsentVal(rawSa)) return;
+          const val = s[sk] ? toNumOrNull(rawSa) : null;
           if (val === null) {
             issues.push({
               id: `blank_sa_${s.id}_${sk}_${subj.id}`,

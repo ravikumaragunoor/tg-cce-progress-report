@@ -214,8 +214,8 @@
 
     const plan = computeMatchPlan(ctState, stCls, ctSubjId);
     const toNum = (v) => {
-      const n = global.CCE.toNumOrNull(v);
-      return n !== null ? n : 0;
+      const p = global.CCE.parseMarkOrAbsent(v);
+      return p !== null ? p : 0;
     };
 
     let syncedCount = 0;
