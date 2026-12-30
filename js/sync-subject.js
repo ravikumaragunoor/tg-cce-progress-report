@@ -12,6 +12,7 @@
   let direction = 'ct_to_st'; // 'ct_to_st' | 'st_to_ct'
   let selectedStClassId = '';
   let addMissing = false;
+  let addMissingTouched = false;
 
   function esc(str) {
     return String(str === null || str === undefined ? '' : str)
@@ -116,6 +117,10 @@
     const stCls = stClasses.find((c) => c.id === selectedStClassId);
     const ctSubjId = mapStToCtSubjectId(stCls.subjectId, ctState.school.className);
     const plan = computeMatchPlan(ctState, stCls, ctSubjId);
+    const dstLen = direction === 'ct_to_st' ? stCls.students.length : ctState.students.length;
+    if (!addMissingTouched) {
+      addMissing = dstLen === 0 && plan.missing.length > 0;
+    }
     const stScheme = global.ST_API.getScheme(stCls.className, stCls.subjectId);
     const ctNormCls = global.CCE.normalizeClassName(ctState.school.className);
 
@@ -164,7 +169,7 @@
             <span>Also add the ${plan.missing.length} missing student${plan.missing.length === 1 ? '' : 's'} into the target class</span>
           </label>
         ` : ''}
-        <div class="sync-safe-note">All other subjects, co-curricular grades, attendance, and school details remain <strong>untouched</strong>.</div>
+        <div class="sync-safe-note">All other subjects, co-curricular grades, attendance, and school details remain <strong>untouched</strong>. Blank Name / Father&apos;s Name / Gender fields on matched students are auto-filled.</div>
       </div>
     `;
 
@@ -177,11 +182,13 @@
 
     body.querySelector('#syncStClassSelect').addEventListener('change', (e) => {
       selectedStClassId = e.target.value;
+      addMissingTouched = false;
       renderModal();
     });
     body.querySelectorAll('[data-sync-dir]').forEach((btn) => {
       btn.addEventListener('click', () => {
         direction = btn.dataset.syncDir;
+        addMissingTouched = false;
         renderModal();
       });
     });
@@ -189,6 +196,7 @@
     if (chk) {
       chk.addEventListener('change', (e) => {
         addMissing = e.target.checked;
+        addMissingTouched = true;
         renderModal();
       });
     }
@@ -215,6 +223,9 @@
 
     if (direction === 'ct_to_st') {
       plan.pairs.forEach(({ src, dst }) => {
+        if (!dst.name && src.name) dst.name = src.name;
+        if (!dst.fatherName && src.fatherName) dst.fatherName = src.fatherName;
+        if (!dst.sex && src.sex) dst.sex = src.sex;
         FA_KEYS.forEach((fk) => {
           const arr = src[fk] && Array.isArray(src[fk][ctSubjId]) ? src[fk][ctSubjId] : [0, 0, 0, 0];
           dst[fk] = [0, 1, 2, 3].map((i) => toNum(arr[i]));
@@ -240,6 +251,9 @@
       global.ST_API.saveAndRefresh();
     } else {
       plan.pairs.forEach(({ src, dst }) => {
+        if (!dst.name && src.name) dst.name = src.name;
+        if (!dst.fatherName && src.fatherName) dst.fatherName = src.fatherName;
+        if (!dst.sex && src.sex) dst.sex = src.sex;
         FA_KEYS.forEach((fk) => {
           if (!dst[fk]) dst[fk] = {};
           const arr = Array.isArray(src[fk]) ? src[fk] : [0, 0, 0, 0];
@@ -277,6 +291,7 @@
   function openModal(defaultDir) {
     if (defaultDir === 'ct_to_st' || defaultDir === 'st_to_ct') direction = defaultDir;
     addMissing = false;
+    addMissingTouched = false;
     const modal = document.getElementById('syncSubjectModal');
     if (!modal) return;
     renderModal();
