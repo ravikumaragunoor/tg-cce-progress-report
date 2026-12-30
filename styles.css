@@ -5220,6 +5220,51 @@ select:focus-visible {
   }
 }
 
+/* ---------- PWA Install Button & Guide Modal ---------- */
+.btn-install-app {
+  background: linear-gradient(135deg, #13866f 0%, #075e59 100%);
+  border-color: #075e59;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.credit-pill-install {
+  background: linear-gradient(135deg, #e5a52b 0%, #cf8f19 100%);
+  border-color: #fde68a;
+  color: #172b35;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.credit-pill-install:hover {
+  background: #fde68a;
+  color: #075e59;
+}
+
+.pwa-guide-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  margin-bottom: 10px;
+}
+
+.pwa-guide-card strong {
+  display: block;
+  font-size: 13px;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.pwa-guide-card ol {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--ink);
+  display: grid;
+  gap: 3px;
+}
+
 /* ---------- Print Styles (A4 Portrait Default; A4 Landscape ONLY for PMR & CCE Report Card) ---------- */
 @page {
   size: A4 portrait;
