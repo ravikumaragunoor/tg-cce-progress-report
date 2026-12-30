@@ -680,22 +680,27 @@
         markDirty();
       } else if (el.dataset.qeStfa !== undefined) {
         const ti = Number(el.dataset.qeStfa);
-        qeDraft.data[ti] = toNumOrNull(el.value) ?? 0;
+        const parsed = global.CCE.parseMarkOrAbsent(el.value);
+        qeDraft.data[ti] = parsed === null ? 0 : parsed;
         const sc = global.ST_API.getScheme(activeStCls.className, activeStCls.subjectId);
-        const sum = roundHalfUp(qeDraft.data.reduce((a, b) => a + (Number(b) || 0), 0));
-        const gr = getFaGrade(sum, sc.scale, sc.isSecondLang);
+        const sum = roundHalfUp(qeDraft.data.reduce((a, b) => a + (toNumOrNull(b) || 0), 0));
+        const allAb = qeDraft.data.every((x) => global.CCE.isAbsentVal(x));
+        const gr = allAb ? 'E' : getFaGrade(sum, sc.scale, sc.isSecondLang);
         const tEl = document.getElementById('qe_stfatot');
-        if (tEl) tEl.innerHTML = `${fmtMark(sum)}/${sc.faMax} · ${gradeSpan(gr)}`;
+        if (tEl) tEl.innerHTML = allAb ? `<strong class="absent-mark">A</strong> · ${gradeSpan('E')}` : `${fmtMark(sum)}/${sc.faMax} · ${gradeSpan(gr)}`;
         markDirty();
       } else if (el.dataset.qeStsa) {
-        const val = toNumOrNull(el.value) ?? 0;
-        qeDraft.data = val;
+        const parsed = global.CCE.parseMarkOrAbsent(el.value);
+        const isAb = global.CCE.isAbsentVal(parsed);
+        const val = isAb ? 0 : (parsed ?? 0);
+        qeDraft.data = isAb ? 'A' : val;
         const sc = global.ST_API.getScheme(activeStCls.className, activeStCls.subjectId);
         const computed = global.ST_API.computeStStudent(stu, sc)[qeDraft.exam];
         const tot = computed.faAvg + val;
         const pct = (tot * 100) / sc.totalMax;
-        const gr = getPctGrade(pct, sc.isSecondLang);
+        const gr = isAb ? 'E' : getPctGrade(pct, sc.isSecondLang);
         const tEl = document.getElementById('qe_stsatot');
+        if (tEl) tEl.innerHTML = isAb ? `<strong class="absent-mark">A</strong> (${fmtMark(tot)}/${sc.totalMax}) ${gradeSpan('E')}` : `${fmtMark(tot)}/${sc.totalMax} (${pct.toFixed(1)}%) ${gradeSpan(gr)}`;
         if (tEl) tEl.innerHTML = `${fmtMark(tot)}/${sc.totalMax} (${pct.toFixed(1)}%) ${gradeSpan(gr)}`;
         markDirty();
       }

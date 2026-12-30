@@ -586,12 +586,14 @@
               <tbody>
                 <tr>
                   ${[0, 1, 2, 3].map((ti) => {
-                    const val = toNumOrNull(stu[fk] ? stu[fk][ti] : null);
-                    const inv = val !== null && (val < 0 || val > sc.faToolMax);
+                    const rawVal = stu[fk] ? stu[fk][ti] : null;
+                    const isAb = global.CCE.isAbsentVal(rawVal);
+                    const val = isAb ? null : toNumOrNull(rawVal);
+                    const inv = !isAb && val !== null && (val < 0 || val > sc.faToolMax);
                     if (useDD) {
-                      return `<td><select class="mf-mark-select ${inv ? 'invalid' : ''}" data-stmf-fa="${fk}" data-stmf-tool="${ti}">${optHtml(sc.faToolMax, 0.25, val, false)}</select></td>`;
+                      return `<td><select class="mf-mark-select ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" data-stmf-fa="${fk}" data-stmf-tool="${ti}">${optHtml(sc.faToolMax, 0.25, rawVal, false)}</select></td>`;
                     }
-                    return `<td><input type="number" step="0.25" min="0" max="${sc.faToolMax}" class="mf-num-input ${inv ? 'invalid' : ''}" data-stmf-fa="${fk}" data-stmf-tool="${ti}" value="${val !== null ? esc(val) : ''}" /></td>`;
+                    return `<td><input type="text" inputmode="decimal" class="mf-num-input ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" data-stmf-fa="${fk}" data-stmf-tool="${ti}" value="${isAb ? 'A' : (val !== null ? esc(val) : '')}" /></td>`;
                   }).join('')}
                   <td style="font-weight:800; color:var(--primary);" id="stmf_fasum_${fk}">${fmtMark(f.total)}</td>
                   <td id="stmf_fagr_${fk}">${gradeSpan(f.grade)}</td>
@@ -606,11 +608,13 @@
     const saCard = (sk) => {
       const isSa1 = sk === 'sa1';
       const s = res[sk];
-      const val = toNumOrNull(stu[sk]);
-      const inv = val !== null && (val < 0 || val > sc.saMax);
+      const rawVal = stu[sk];
+      const isAb = global.CCE.isAbsentVal(rawVal);
+      const val = isAb ? null : toNumOrNull(rawVal);
+      const inv = !isAb && val !== null && (val < 0 || val > sc.saMax);
       const saCtrl = useDD
-        ? `<select class="mf-mark-select ${inv ? 'invalid' : ''}" style="width:76px;" data-stmf-sa="${sk}">${optHtml(sc.saMax, 1, val, false)}</select>`
-        : `<input type="number" step="0.5" min="0" max="${sc.saMax}" class="mf-num-input ${inv ? 'invalid' : ''}" data-stmf-sa="${sk}" value="${val !== null ? esc(val) : ''}" />`;
+        ? `<select class="mf-mark-select ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" style="width:94px;" data-stmf-sa="${sk}">${optHtml(sc.saMax, 1, rawVal, false)}</select>`
+        : `<input type="text" inputmode="decimal" class="mf-num-input ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" data-stmf-sa="${sk}" value="${isAb ? 'A' : (val !== null ? esc(val) : '')}" />`;
       return `
         <div class="mf-card">
           <div class="mf-card-hdr is-sa">
@@ -1637,9 +1641,9 @@
           const fk = e.target.dataset.stmfFa;
           const ti = Number(e.target.dataset.stmfTool);
           if (!Array.isArray(stu[fk])) stu[fk] = [0, 0, 0, 0];
-          stu[fk][ti] = toNumOrNull(e.target.value);
+          stu[fk][ti] = global.CCE.parseMarkOrAbsent(e.target.value);
         } else if (e.target.dataset.stmfSa) {
-          stu[e.target.dataset.stmfSa] = toNumOrNull(e.target.value);
+          stu[e.target.dataset.stmfSa] = global.CCE.parseMarkOrAbsent(e.target.value);
         }
         persistStState();
         refreshStFormTotals(clsObj, stu);

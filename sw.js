@@ -5,12 +5,12 @@
      - Cache-first for static images, icons & Excel templates
      - Full offline fallback to cached shell
    ========================================================================== */
-const CACHE_NAME = 'tg-cce-pwa-v5';
+const CACHE_NAME = 'tg-cce-pwa-v6';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=20261230_ab',
+  './styles.css?v=20261230_ab2',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -18,15 +18,15 @@ const PRECACHE_ASSETS = [
   './assets/ravi-kumar-photo.jpg',
   './js/vendor/xlsx.full.min.js',
   './js/xlsx-styled.js',
-  './js/cce.js?v=20261230_ab',
-  './js/validator.js?v=20261230_ab',
+  './js/cce.js?v=20261230_ab2',
+  './js/validator.js?v=20261230_ab2',
   './js/excel-io.js',
-  './js/app.js?v=20261230_ab',
-  './js/official-card.js?v=20261230_ab',
+  './js/app.js?v=20261230_ab2',
+  './js/official-card.js?v=20261230_ab2',
   './js/student-dashboard.js?v=20261230_2',
-  './js/subject-teacher.js',
-  './js/sync-subject.js?v=20261230_ab',
-  './js/quick-entry.js?v=20261230_ab',
+  './js/subject-teacher.js?v=20261230_ab2',
+  './js/sync-subject.js?v=20261230_ab2',
+  './js/quick-entry.js?v=20261230_ab2',
   './js/pwa.js',
   './templates/TG_CCE_Template_Class_VI_VII_6_Subjects.xlsx',
   './templates/TG_CCE_Template_Class_VIII_X_7_Subjects.xlsx'
@@ -73,9 +73,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML / CSS / JS / JSON so updates land right away
+  // Network-first (no-store) for HTML / CSS / JS / JSON so updates land right away
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-store' })
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();

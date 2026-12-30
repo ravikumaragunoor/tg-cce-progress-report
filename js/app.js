@@ -1210,12 +1210,14 @@
         const raw = stu[fk] && stu[fk][subj.id] ? stu[fk][subj.id] : [0, 0, 0, 0];
         const f = r.subjects[si].fa[fk];
         const inputs = [0, 1, 2, 3].map((ti) => {
-          const val = toNumOrNull(raw[ti]);
-          const inv = val !== null && (val < 0 || val > subj.faToolMax);
+          const rawVal = raw[ti];
+          const isAb = window.CCE.isAbsentVal(rawVal);
+          const val = isAb ? null : toNumOrNull(rawVal);
+          const inv = !isAb && val !== null && (val < 0 || val > subj.faToolMax);
           if (useDD) {
-            return `<td><select class="mf-mark-select ${inv ? 'invalid' : ''}" data-mf-fa="${fk}" data-mf-subj="${subj.id}" data-mf-tool="${ti}" aria-label="${esc(subj.short)} ${FA_LABELS[fk]} T${ti + 1}">${optHtml(subj.faToolMax, 0.25, val, false)}</select></td>`;
+            return `<td><select class="mf-mark-select ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" data-mf-fa="${fk}" data-mf-subj="${subj.id}" data-mf-tool="${ti}" aria-label="${esc(subj.short)} ${FA_LABELS[fk]} T${ti + 1}">${optHtml(subj.faToolMax, 0.25, rawVal, false)}</select></td>`;
           }
-          return `<td><input type="number" step="0.25" min="0" max="${subj.faToolMax}" class="mf-num-input ${inv ? 'invalid' : ''}" data-mf-fa="${fk}" data-mf-subj="${subj.id}" data-mf-tool="${ti}" value="${val !== null ? esc(val) : ''}" /></td>`;
+          return `<td><input type="text" inputmode="decimal" class="mf-num-input ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" data-mf-fa="${fk}" data-mf-subj="${subj.id}" data-mf-tool="${ti}" value="${isAb ? 'A' : (val !== null ? esc(val) : '')}" /></td>`;
         }).join('');
         return `
           <tr>
@@ -1250,11 +1252,13 @@
       const rows = SUBJECTS.map((subj, si) => {
         const sr = r.subjects[si];
         const term = isSa1 ? sr.term1 : sr.annual;
-        const val = toNumOrNull(stu[sk] ? stu[sk][subj.id] : null);
-        const inv = val !== null && (val < 0 || val > subj.saMax);
+        const rawSa = stu[sk] ? stu[sk][subj.id] : null;
+        const isAb = window.CCE.isAbsentVal(rawSa);
+        const val = isAb ? null : toNumOrNull(rawSa);
+        const inv = !isAb && val !== null && (val < 0 || val > subj.saMax);
         const saCtrl = useDD
-          ? `<select class="mf-mark-select ${inv ? 'invalid' : ''}" style="width:76px;" data-mf-sa="${sk}" data-mf-subj="${subj.id}" aria-label="${esc(subj.name)} ${SA_LABELS[sk]}">${optHtml(subj.saMax, 1, val, false)}</select>`
-          : `<input type="number" step="0.5" min="0" max="${subj.saMax}" class="mf-num-input ${inv ? 'invalid' : ''}" data-mf-sa="${sk}" data-mf-subj="${subj.id}" value="${val !== null ? esc(val) : ''}" />`;
+          ? `<select class="mf-mark-select ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" style="width:94px;" data-mf-sa="${sk}" data-mf-subj="${subj.id}" aria-label="${esc(subj.name)} ${SA_LABELS[sk]}">${optHtml(subj.saMax, 1, rawSa, false)}</select>`
+          : `<input type="text" inputmode="decimal" class="mf-num-input ${inv ? 'invalid' : ''} ${isAb ? 'absent-mark' : ''}" data-mf-sa="${sk}" data-mf-subj="${subj.id}" value="${isAb ? 'A' : (val !== null ? esc(val) : '')}" />`;
         return `
           <tr>
             <td class="left" style="font-weight:700;">${esc(subj.name)}${subj.isSecondLang ? ' <span style="font-size:10px; color:#6b21a8;">(2L)</span>' : ''}</td>
@@ -1293,16 +1297,20 @@
             <thead><tr><th class="left">Activity</th><th>SA I (50)</th><th>SA II (50)</th><th>Total (100)</th><th>Gr</th></tr></thead>
             <tbody>
               ${r.coCurricular.rows.map((cr) => {
-                const v1 = toNumOrNull(stu.co && stu.co.sa1 ? stu.co.sa1[cr.item.id] : null);
-                const v2 = toNumOrNull(stu.co && stu.co.sa2 ? stu.co.sa2[cr.item.id] : null);
-                const inv1 = v1 !== null && (v1 < 0 || v1 > 50);
-                const inv2 = v2 !== null && (v2 < 0 || v2 > 50);
+                const r1 = stu.co && stu.co.sa1 ? stu.co.sa1[cr.item.id] : null;
+                const r2 = stu.co && stu.co.sa2 ? stu.co.sa2[cr.item.id] : null;
+                const ab1 = window.CCE.isAbsentVal(r1);
+                const ab2 = window.CCE.isAbsentVal(r2);
+                const v1 = ab1 ? null : toNumOrNull(r1);
+                const v2 = ab2 ? null : toNumOrNull(r2);
+                const inv1 = !ab1 && v1 !== null && (v1 < 0 || v1 > 50);
+                const inv2 = !ab2 && v2 !== null && (v2 < 0 || v2 > 50);
                 const c1 = useDD
-                  ? `<select class="mf-mark-select ${inv1 ? 'invalid' : ''}" style="width:72px;" data-mf-co="sa1" data-mf-cc="${cr.item.id}">${optHtml(50, 1, v1, false)}</select>`
-                  : `<input type="number" step="1" min="0" max="50" class="mf-num-input ${inv1 ? 'invalid' : ''}" data-mf-co="sa1" data-mf-cc="${cr.item.id}" value="${v1 !== null ? esc(v1) : ''}" />`;
+                  ? `<select class="mf-mark-select ${inv1 ? 'invalid' : ''} ${ab1 ? 'absent-mark' : ''}" style="width:90px;" data-mf-co="sa1" data-mf-cc="${cr.item.id}">${optHtml(50, 1, r1, false)}</select>`
+                  : `<input type="text" inputmode="decimal" class="mf-num-input ${inv1 ? 'invalid' : ''} ${ab1 ? 'absent-mark' : ''}" data-mf-co="sa1" data-mf-cc="${cr.item.id}" value="${ab1 ? 'A' : (v1 !== null ? esc(v1) : '')}" />`;
                 const c2 = useDD
-                  ? `<select class="mf-mark-select ${inv2 ? 'invalid' : ''}" style="width:72px;" data-mf-co="sa2" data-mf-cc="${cr.item.id}">${optHtml(50, 1, v2, false)}</select>`
-                  : `<input type="number" step="1" min="0" max="50" class="mf-num-input ${inv2 ? 'invalid' : ''}" data-mf-co="sa2" data-mf-cc="${cr.item.id}" value="${v2 !== null ? esc(v2) : ''}" />`;
+                  ? `<select class="mf-mark-select ${inv2 ? 'invalid' : ''} ${ab2 ? 'absent-mark' : ''}" style="width:90px;" data-mf-co="sa2" data-mf-cc="${cr.item.id}">${optHtml(50, 1, r2, false)}</select>`
+                  : `<input type="text" inputmode="decimal" class="mf-num-input ${inv2 ? 'invalid' : ''} ${ab2 ? 'absent-mark' : ''}" data-mf-co="sa2" data-mf-cc="${cr.item.id}" value="${ab2 ? 'A' : (v2 !== null ? esc(v2) : '')}" />`;
                 return `
                   <tr>
                     <td class="left" style="font-weight:600;">${esc(cr.item.short)}</td>
