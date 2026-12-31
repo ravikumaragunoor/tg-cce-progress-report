@@ -5,7 +5,7 @@
      - Cache-first for static images, icons & Excel templates
      - Full offline fallback to cached shell
    ========================================================================== */
-const CACHE_NAME = 'tg-cce-pwa-v7';
+const CACHE_NAME = 'tg-cce-pwa-v8';
 
 const PRECACHE_ASSETS = [
   './',
@@ -21,7 +21,7 @@ const PRECACHE_ASSETS = [
   './js/cce.js?v=20261230_ab2',
   './js/validator.js?v=20261230_ab2',
   './js/excel-io.js?v=20261231_sa80',
-  './js/app.js?v=20261231_sa80',
+  './js/app.js?v=20261231_comall',
   './js/official-card.js?v=20261230_ab2',
   './js/student-dashboard.js?v=20261230_2',
   './js/subject-teacher.js?v=20261230_ab2',

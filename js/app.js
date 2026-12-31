@@ -2831,6 +2831,33 @@
         window.print();
       });
     }
+    const btnPrintAllCom = document.getElementById('btnPrintAllCom');
+    if (btnPrintAllCom) {
+      btnPrintAllCom.addEventListener('click', () => {
+        const root = document.getElementById('batchPrintRoot');
+        const comContainer = document.getElementById('comSheetContainer');
+        if (!root || !comContainer) return;
+        const savedExam = currentComExam;
+        const allKeys = ['fa1', 'fa2', 'sa1_80', 'sa1', 'fa3', 'fa4', 'sa2_80', 'sa2'];
+        const pages = allKeys.map((k) => {
+          currentComExam = k;
+          renderCombinedView();
+          return comContainer.innerHTML;
+        });
+        currentComExam = savedExam;
+        renderCombinedView();
+        root.innerHTML = pages.join('');
+        document.body.classList.add('printing-batch');
+        window.setPrintOrientation('portrait');
+        setTimeout(() => {
+          window.print();
+          setTimeout(() => {
+            document.body.classList.remove('printing-batch');
+            root.innerHTML = '';
+          }, 500);
+        }, 150);
+      });
+    }
     const btnExportCom = document.getElementById('btnExportCom');
     if (btnExportCom) {
       btnExportCom.addEventListener('click', () => {
