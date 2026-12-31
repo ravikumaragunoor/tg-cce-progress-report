@@ -1611,10 +1611,13 @@
     const normCls = normalizeClassName(sch.className);
     const subjList = activeSubjects();
     const isFa = FA_KEYS.includes(currentComExam);
-    const maxTotal = isFa ? 120 : 600;
+    const isSa80 = currentComExam === 'sa1_80' || currentComExam === 'sa2_80';
+    const maxTotal = isFa ? 120 : (isSa80 ? 480 : 600);
     const examBanner = isFa
       ? `FORMATIVE ASSESSMENT ${FA_LABELS[currentComExam].replace('FA ', '')} — ${sch.academicYear}`
-      : `SUMMATIVE ASSESSMENT ${currentComExam === 'sa1' ? 'I' : 'II & ANNUAL RESULT'} — ${sch.academicYear}`;
+      : isSa80
+        ? `SUMMATIVE ASSESSMENT ${currentComExam === 'sa1_80' ? 'I' : 'II'} (80M / SCI 40M EXAM ONLY) — ${sch.academicYear}`
+        : `SUMMATIVE ASSESSMENT ${currentComExam === 'sa1' ? 'I' : 'II & ANNUAL RESULT'} (100M COMBINED) — ${sch.academicYear}`;
 
     const attInfo = window.CCE.getAttendPeriodInfo(state.students, state.workingDays, currentComAttendPeriod, currentComCustomMonths);
     const periodMonths = attInfo.months;
@@ -1662,7 +1665,7 @@
     GRADE_ORDER.forEach((g) => { gradeStats[g] = { b: 0, g: 0, t: 0 }; });
 
     const markHdrs = subjList.map((s) =>
-      `<th class="com-col-hdr">${esc(s.short)}<br/>${isFa ? s.faMax : s.totalMax}M</th>`
+      `<th class="com-col-hdr">${esc(s.short)}<br/>${isFa ? s.faMax : (isSa80 ? s.saMax : s.totalMax)}M</th>`
     ).join('');
     const gradeHdrs = subjList.map((s) =>
       `<th class="com-col-hdr is-grade">${esc(s.short)}${s.isSecondLang ? '<br/>(2L)' : ''}</th>`
@@ -1680,7 +1683,22 @@
     } else {
       bodyRows = state.students.map((stu) => {
         const r = computeStudentReport(stu, state.workingDays, sch.className);
-        const totObj = isFa ? r.totals[currentComExam] : (currentComExam === 'sa1' ? r.term1Total : r.annualTotal);
+        let totObj;
+        if (isFa) {
+          totObj = r.totals[currentComExam];
+        } else if (isSa80) {
+          const isT1 = currentComExam === 'sa1_80';
+          const hasAny = r.subjects.some((sr) => {
+            const t = isT1 ? sr.term1 : sr.annual;
+            return t.saMark !== null || t.saAbsent;
+          });
+          const sum = r.subjects.reduce((acc, sr) => acc + ((isT1 ? sr.term1.saMark : sr.annual.saMark) || 0), 0);
+          const pct = hasAny ? (sum * 100) / 480 : null;
+          totObj = { total: hasAny ? sum : null, pct, grade: pct !== null ? window.CCE.getPctGrade(pct, false) : '' };
+        } else {
+          totObj = currentComExam === 'sa1' ? r.term1Total : r.annualTotal;
+        }
+
         const overallGrade = totObj.grade || '';
         if (overallGrade && gradeStats[overallGrade]) {
           if (stu.sex === 'B') gradeStats[overallGrade].b++;
@@ -1693,12 +1711,24 @@
           : null;
         const marksCells = subjList.map((_, i) => {
           const sr = r.subjects[i];
-          const val = isFa ? sr.fa[currentComExam].total : (currentComExam === 'sa1' ? sr.term1.total : sr.annual.total);
-          return `<td>${fmtMark(val)}</td>`;
+          if (isFa) {
+            const faObj = sr.fa[currentComExam];
+            return faObj.isAbsent ? `<td class="absent-mark">A</td>` : `<td>${fmtMark(faObj.total)}</td>`;
+          }
+          if (isSa80) {
+            const t = currentComExam === 'sa1_80' ? sr.term1 : sr.annual;
+            return t.saAbsent ? `<td class="absent-mark">A</td>` : `<td>${fmtMark(t.saMark)}</td>`;
+          }
+          const t = currentComExam === 'sa1' ? sr.term1 : sr.annual;
+          return t.saAbsent ? `<td class="absent-mark">A</td>` : `<td>${fmtMark(t.total)}</td>`;
         }).join('');
         const gradeCells = subjList.map((_, i) => {
           const sr = r.subjects[i];
-          const gr = isFa ? sr.fa[currentComExam].grade : (currentComExam === 'sa1' ? sr.term1.totalGrade : sr.annual.totalGrade);
+          const gr = isFa
+            ? sr.fa[currentComExam].grade
+            : isSa80
+              ? (currentComExam === 'sa1_80' ? sr.term1.saGrade : sr.annual.saGrade)
+              : (currentComExam === 'sa1' ? sr.term1.totalGrade : sr.annual.totalGrade);
           return `<td>${gradeSpan(gr)}</td>`;
         }).join('');
         const pctStr = totObj.pct !== null && Number.isFinite(totObj.pct) ? totObj.pct.toFixed(1) + '%' : '—';
@@ -2817,7 +2847,7 @@
     document.getElementById('btnExportExcel').addEventListener('click', () => {
       try {
         window.ExcelIO.exportStateToExcel(state);
-        showToast('Exported styled 16-sheet CCE Excel workbook (including all 6 COM sheets)!', 'success');
+        showToast('Exported styled 18-sheet CCE Excel workbook (including all 8 COM sheets)!', 'success');
       } catch (err) {
         showToast('Export failed: ' + err.message, 'error');
       }

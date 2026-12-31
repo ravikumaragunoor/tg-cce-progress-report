@@ -455,16 +455,19 @@
     const cls = state.school.className;
     const subjList = getSubjectsForClass(cls);
     const isFa = ['fa1', 'fa2', 'fa3', 'fa4'].includes(examKey);
-    const maxTotal = isFa ? 120 : 600;
+    const isSa80 = examKey === 'sa1_80' || examKey === 'sa2_80';
+    const maxTotal = isFa ? 120 : (isSa80 ? 480 : 600);
     const examTitle = isFa
       ? `FORMATIVE ASSESSMENT ${FA_LABELS[examKey].replace('FA ', '')} (${state.school.academicYear})`
-      : `SUMMATIVE ASSESSMENT ${examKey === 'sa1' ? 'I' : 'II / ANNUAL'} (${state.school.academicYear})`;
+      : isSa80
+        ? `SUMMATIVE ASSESSMENT ${examKey === 'sa1_80' ? 'I' : 'II'} (80M / SCI 40M EXAM ONLY) (${state.school.academicYear})`
+        : `SUMMATIVE ASSESSMENT ${examKey === 'sa1' ? 'I' : 'II / ANNUAL'} (100M COMBINED) (${state.school.academicYear})`;
 
     const attInfo = getAttendPeriodInfo(state.students, state.workingDays, periodKey || 'sofar', customMonthKeys);
     const periodMonths = attInfo.months;
     const attWd = attInfo.totalWorkingDays;
 
-    const markHeaders = subjList.map((s) => `${s.short}-${isFa ? s.faMax : s.totalMax}M`);
+    const markHeaders = subjList.map((s) => `${s.short}-${isFa ? s.faMax : (isSa80 ? s.saMax : s.totalMax)}M`);
     const gradeHeaders = subjList.map((s) => s.short + (s.isSecondLang ? '(2L)' : ''));
 
     const aoa = [
@@ -479,15 +482,37 @@
 
     state.students.forEach((stu) => {
       const r = computeStudentReport(stu, state.workingDays, cls);
+      const isT1 = examKey === 'sa1_80' || examKey === 'sa1';
       const marks = subjList.map((_, i) => {
         const sr = r.subjects[i];
-        return isFa ? sr.fa[examKey].total : (examKey === 'sa1' ? sr.term1.total : sr.annual.total);
+        if (isFa) return sr.fa[examKey].isAbsent ? 'A' : sr.fa[examKey].total;
+        if (isSa80) {
+          const t = isT1 ? sr.term1 : sr.annual;
+          return t.saAbsent ? 'A' : t.saMark;
+        }
+        const t = isT1 ? sr.term1 : sr.annual;
+        return t.saAbsent ? 'A' : t.total;
       });
       const grades = subjList.map((_, i) => {
         const sr = r.subjects[i];
-        return isFa ? sr.fa[examKey].grade : (examKey === 'sa1' ? sr.term1.totalGrade : sr.annual.totalGrade);
+        if (isFa) return sr.fa[examKey].grade;
+        if (isSa80) return isT1 ? sr.term1.saGrade : sr.annual.saGrade;
+        return isT1 ? sr.term1.totalGrade : sr.annual.totalGrade;
       });
-      const totObj = isFa ? r.totals[examKey] : (examKey === 'sa1' ? r.term1Total : r.annualTotal);
+      let totObj;
+      if (isFa) {
+        totObj = r.totals[examKey];
+      } else if (isSa80) {
+        const hasAny = r.subjects.some((sr) => {
+          const t = isT1 ? sr.term1 : sr.annual;
+          return t.saMark !== null || t.saAbsent;
+        });
+        const sum = r.subjects.reduce((acc, sr) => acc + ((isT1 ? sr.term1.saMark : sr.annual.saMark) || 0), 0);
+        const pct = hasAny ? (sum * 100) / 480 : null;
+        totObj = { total: hasAny ? sum : null, pct, grade: pct !== null ? global.CCE.getPctGrade(pct, false) : '' };
+      } else {
+        totObj = isT1 ? r.term1Total : r.annualTotal;
+      }
       const attDays = periodMonths.length > 0
         ? periodMonths.reduce((a, m) => a + (toNumOrNull(stu.attendance && stu.attendance[m.key]) || 0), 0)
         : '';
@@ -773,10 +798,13 @@
     const cls = state.school.className;
     const subjList = getSubjectsForClass(cls);
     const isFa = ['fa1', 'fa2', 'fa3', 'fa4'].includes(examKey);
-    const maxTotal = isFa ? 120 : 600;
+    const isSa80 = examKey === 'sa1_80' || examKey === 'sa2_80';
+    const maxTotal = isFa ? 120 : (isSa80 ? 480 : 600);
     const examTitle = isFa
       ? `FORMATIVE ASSESSMENT ${FA_LABELS[examKey].replace('FA ', '')} — ${state.school.academicYear}`
-      : `SUMMATIVE ASSESSMENT ${examKey === 'sa1' ? 'I' : 'II & ANNUAL RESULT'} — ${state.school.academicYear}`;
+      : isSa80
+        ? `SUMMATIVE ASSESSMENT ${examKey === 'sa1_80' ? 'I' : 'II'} (80M / SCI 40M EXAM ONLY) — ${state.school.academicYear}`
+        : `SUMMATIVE ASSESSMENT ${examKey === 'sa1' ? 'I' : 'II & ANNUAL RESULT'} (100M COMBINED) — ${state.school.academicYear}`;
 
     const attInfo = getAttendPeriodInfo(state.students, state.workingDays, periodKey || 'sofar', customMonthKeys);
     const periodMonths = attInfo.months;
@@ -811,7 +839,7 @@
 
     const r4 = [
       c('R.NO', 'hdr'), c('STUDENT NAME', 'hdr'), c('GEN', 'hdr'),
-      ...subjList.map((s) => c(`${s.short}\n${isFa ? s.faMax : s.totalMax}M`, 'hdr')),
+      ...subjList.map((s) => c(`${s.short}\n${isFa ? s.faMax : (isSa80 ? s.saMax : s.totalMax)}M`, 'hdr')),
       c(`TOTAL\n${maxTotal}M`, 'hdrTotal'),
       c('PER', 'hdrPer'),
       ...subjList.map((s) => c(`${s.short}${s.isSecondLang ? '\n(2L)' : ''}`, 'hdrGrade')),
@@ -835,7 +863,21 @@
     const dataRows = state.students.map((stu, i) => {
       const alt = i % 2 === 1;
       const r = computeStudentReport(stu, state.workingDays, cls);
-      const totObj = isFa ? r.totals[examKey] : (examKey === 'sa1' ? r.term1Total : r.annualTotal);
+      const isT1 = examKey === 'sa1_80' || examKey === 'sa1';
+      let totObj;
+      if (isFa) {
+        totObj = r.totals[examKey];
+      } else if (isSa80) {
+        const hasAny = r.subjects.some((sr) => {
+          const t = isT1 ? sr.term1 : sr.annual;
+          return t.saMark !== null || t.saAbsent;
+        });
+        const sum = r.subjects.reduce((acc, sr) => acc + ((isT1 ? sr.term1.saMark : sr.annual.saMark) || 0), 0);
+        const pct = hasAny ? (sum * 100) / 480 : null;
+        totObj = { total: hasAny ? sum : null, pct, grade: pct !== null ? global.CCE.getPctGrade(pct, false) : '' };
+      } else {
+        totObj = isT1 ? r.term1Total : r.annualTotal;
+      }
       if (totObj.grade && gradeStats[totObj.grade]) {
         if (stu.sex === 'B') gradeStats[totObj.grade].b++;
         else if (stu.sex === 'G') gradeStats[totObj.grade].g++;
@@ -843,11 +885,19 @@
       }
       const marks = subjList.map((_, si) => {
         const sr = r.subjects[si];
-        return isFa ? sr.fa[examKey].total : (examKey === 'sa1' ? sr.term1.total : sr.annual.total);
+        if (isFa) return sr.fa[examKey].isAbsent ? 'A' : sr.fa[examKey].total;
+        if (isSa80) {
+          const t = isT1 ? sr.term1 : sr.annual;
+          return t.saAbsent ? 'A' : t.saMark;
+        }
+        const t = isT1 ? sr.term1 : sr.annual;
+        return t.saAbsent ? 'A' : t.total;
       });
       const grades = subjList.map((_, si) => {
         const sr = r.subjects[si];
-        return isFa ? sr.fa[examKey].grade : (examKey === 'sa1' ? sr.term1.totalGrade : sr.annual.totalGrade);
+        if (isFa) return sr.fa[examKey].grade;
+        if (isSa80) return isT1 ? sr.term1.saGrade : sr.annual.saGrade;
+        return isT1 ? sr.term1.totalGrade : sr.annual.totalGrade;
       });
       const attDays = periodMonths.length > 0
         ? periodMonths.reduce((a, m) => a + (toNumOrNull(stu.attendance && stu.attendance[m.key]) || 0), 0)
@@ -905,7 +955,17 @@
     }
 
     const colWidths = [5.5, 21, 5.5, ...subjList.map(() => 6.2), 7.5, 7, ...subjList.map(() => 5.6), 7, 7, 1.8, 5.5, 5.5, 5.5];
-    const sheetName = examKey.toUpperCase().replace(/(\d)/, ' $1').replace('FA 1', 'FA I').replace('FA 2', 'FA II').replace('FA 3', 'FA III').replace('FA 4', 'FA IV').replace('SA 1', 'SA I').replace('SA 2', 'SA II') + ' COM';
+    const sheetNameMap = {
+      fa1: 'FA I COM',
+      fa2: 'FA II COM',
+      sa1_80: 'SA I 80M COM',
+      sa1: 'SA I COM',
+      fa3: 'FA III COM',
+      fa4: 'FA IV COM',
+      sa2_80: 'SA II 80M COM',
+      sa2: 'SA II COM'
+    };
+    const sheetName = sheetNameMap[examKey] || (examKey.toUpperCase() + ' COM');
 
     return {
       name: sheetName,
@@ -999,9 +1059,11 @@
       buildStyledAttendSheet(state),
       buildStyledComSheet(state, 'fa1', 'sofar'),
       buildStyledComSheet(state, 'fa2', 'sofar'),
+      buildStyledComSheet(state, 'sa1_80', 'sofar'),
       buildStyledComSheet(state, 'sa1', 'sofar'),
       buildStyledComSheet(state, 'fa3', 'sofar'),
       buildStyledComSheet(state, 'fa4', 'sofar'),
+      buildStyledComSheet(state, 'sa2_80', 'sofar'),
       buildStyledComSheet(state, 'sa2', 'sofar'),
       buildStyledProgReportSheet(state)
     ];
